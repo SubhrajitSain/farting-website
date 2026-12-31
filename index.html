@@ -22,6 +22,7 @@
       height: 100%;
       overflow: hidden;
       background: radial-gradient(circle at 50% 45%, #161822 0%, #06070a 65%, #000000 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
@@ -61,11 +62,100 @@
       width: 100%;
       height: 100%;
     }
+
+    .icon-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+      touch-action: manipulation;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 20, 28, 0.65);
+      color: rgba(255, 255, 255, 0.78);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.paused {
+      background: rgba(255, 102, 204, 0.22);
+      border-color: rgba(255, 102, 204, 0.65);
+      color: #ff99dd;
+    }
+
+    .icon-btn svg {
+      width: 13px;
+      height: 13px;
+      fill: currentColor;
+      pointer-events: none;
+    }
+
+    .site-footer {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.36);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .site-footer a {
+      color: inherit;
+      text-decoration: none;
+      pointer-events: auto;
+      transition: color 0.15s ease;
+    }
+
+    .site-footer a:hover {
+      color: rgba(255, 255, 255, 0.75);
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
   <div class="watermark">fart.ing.ng</div>
+  <div class="icon-controls">
+    <button id="toggleRotBtn" class="icon-btn" type="button" aria-label="Toggle rotation" title="Stop rotation">
+      <svg id="rotIcon" viewBox="0 0 16 16">
+        <rect x="3.5" y="3" width="3" height="10" rx="0.8" />
+        <rect x="9.5" y="3" width="3" height="10" rx="0.8" />
+      </svg>
+    </button>
+    <button id="resetRotBtn" class="icon-btn" type="button" aria-label="Reset orientation" title="Reset orientation">
+      <svg viewBox="0 0 16 16">
+        <path d="M8 2.5a5.5 5.5 0 1 1-5.27 3.85l1.43.44A4 4 0 1 0 8 4a3.96 3.96 0 0 0-2.75 1.1L7 6.85H2.5v-4.5l1.68 1.68A5.46 5.46 0 0 1 8 2.5z" />
+      </svg>
+    </button>
+  </div>
   <div id="scene"></div>
+  <footer class="site-footer">By <a href="https://anw.is-a.dev" target="_blank" rel="noopener noreferrer">anw.is-a.dev</a></footer>
 
   <script>
     (function () {
@@ -142,22 +232,70 @@
       texCanvas.height = 1024;
       const texCtx = texCanvas.getContext("2d");
 
-      function drawFallbackTexture() {
+      const bootState = {
+        progress: 0,
+        targetProgress: 0.72,
+        gifReady: false,
+        phase: "loading",
+        fadeAlpha: 0,
+      };
+
+      function drawFallbackTexture(progress) {
+        const p = Math.max(0, Math.min(1, progress !== undefined ? progress : bootState.progress));
         texCtx.fillStyle = "#000000";
         texCtx.fillRect(0, 0, texCanvas.width, texCanvas.height);
 
         texCtx.save();
-        texCtx.translate(texCanvas.width / 2, texCanvas.height / 2);
-        texCtx.rotate(Math.PI / 2);
+        texCtx.translate(texCanvas.width / 2, texCanvas.height / 2 - 20);
+        texCtx.scale(3.6, 3.6);
+
         texCtx.fillStyle = "#ffffff";
-        const fontSize = Math.max(24, Math.round(texCanvas.width * 0.1));
-        texCtx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-        texCtx.textAlign = "center";
-        texCtx.textBaseline = "middle";
-        texCtx.fillText("Loading...", 0, 0);
+        texCtx.beginPath();
+        texCtx.moveTo(0, -15);
+        texCtx.bezierCurveTo(5.5, -15, 7.5, -7, 9.5, -1);
+        texCtx.bezierCurveTo(13.5, 6, 13, 17, 5, 18.5);
+        texCtx.bezierCurveTo(1.5, 19.2, -1.5, 19.2, -5, 18.5);
+        texCtx.bezierCurveTo(-13, 17, -13.5, 6, -9.5, -1);
+        texCtx.bezierCurveTo(-7.5, -7, -5.5, -15, 0, -15);
+        texCtx.fill();
+
+        texCtx.beginPath();
+        texCtx.moveTo(-0.6, -14);
+        texCtx.quadraticCurveTo(-0.2, -20, 1.4, -23);
+        texCtx.lineTo(2.4, -22.2);
+        texCtx.quadraticCurveTo(0.9, -19.2, 0.6, -14);
+        texCtx.closePath();
+        texCtx.fill();
+
+        texCtx.beginPath();
+        texCtx.moveTo(1, -17.5);
+        texCtx.quadraticCurveTo(7.5, -21.5, 9.5, -16.5);
+        texCtx.quadraticCurveTo(4.5, -14, 1, -17.5);
+        texCtx.fill();
+
+        texCtx.fillStyle = "#000000";
+        texCtx.beginPath();
+        texCtx.arc(11.5, 6, 6.2, 0, Math.PI * 2);
+        texCtx.fill();
         texCtx.restore();
+
+        const barW = texCanvas.width * 0.42;
+        const barH = 8;
+        const barX = (texCanvas.width - barW) / 2;
+        const barY = texCanvas.height / 2 + 95;
+        texCtx.fillStyle = "rgba(255, 255, 255, 0.2)";
+        texCtx.beginPath();
+        texCtx.roundRect(barX, barY, barW, barH, 4);
+        texCtx.fill();
+
+        if (p > 0.001) {
+          texCtx.fillStyle = "#ffffff";
+          texCtx.beginPath();
+          texCtx.roundRect(barX, barY, Math.max(barH, barW * p), barH, 4);
+          texCtx.fill();
+        }
       }
-      drawFallbackTexture();
+      drawFallbackTexture(0);
 
       const gifTexture = new THREE.CanvasTexture(texCanvas);
       gifTexture.minFilter = THREE.LinearFilter;
@@ -285,19 +423,34 @@
           roughness: 0.22,
         });
 
-        const powerBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.34, 0.036), btnMat);
+        function createRoundedButton(height, width = 0.024, depth = 0.036) {
+          const shape = createRoundedRectShape(depth, height, depth * 0.45);
+          const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: width,
+            bevelEnabled: true,
+            bevelThickness: 0.005,
+            bevelSize: 0.005,
+            bevelSegments: 4,
+            curveSegments: 12,
+          });
+          geo.center();
+          geo.rotateY(Math.PI / 2);
+          return new THREE.Mesh(geo, btnMat);
+        }
+
+        const powerBtn = createRoundedButton(0.34);
         powerBtn.position.set(phoneW / 2 + 0.006, 0.42, 0);
         group.add(powerBtn);
 
-        const actionBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.036), btnMat);
+        const actionBtn = createRoundedButton(0.13);
         actionBtn.position.set(-phoneW / 2 - 0.006, 0.9, 0);
         group.add(actionBtn);
 
-        const volUpBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.24, 0.036), btnMat);
+        const volUpBtn = createRoundedButton(0.24);
         volUpBtn.position.set(-phoneW / 2 - 0.006, 0.58, 0);
         group.add(volUpBtn);
 
-        const volDownBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.24, 0.036), btnMat);
+        const volDownBtn = createRoundedButton(0.24);
         volDownBtn.position.set(-phoneW / 2 - 0.006, 0.28, 0);
         group.add(volDownBtn);
 
@@ -320,10 +473,32 @@
 
         const bottomY = -phoneH / 2 - 0.002;
         const portMat = new THREE.MeshBasicMaterial({ color: 0x040406 });
-        const usbGeo = new THREE.BoxGeometry(0.18, 0.012, 0.052);
+        const usbShape = createRoundedRectShape(0.18, 0.052, 0.026);
+        const usbGeo = new THREE.ExtrudeGeometry(usbShape, {
+          depth: 0.012,
+          bevelEnabled: false,
+          curveSegments: 12,
+        });
+        usbGeo.center();
+        usbGeo.rotateX(Math.PI / 2);
         const usbMesh = new THREE.Mesh(usbGeo, portMat);
         usbMesh.position.set(0, bottomY, 0);
         group.add(usbMesh);
+
+        const jackRingGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.012, 24);
+        const jackRingMat = new THREE.MeshStandardMaterial({
+          color: 0x3a3e48,
+          metalness: 0.9,
+          roughness: 0.22,
+        });
+        const jackRing = new THREE.Mesh(jackRingGeo, jackRingMat);
+        jackRing.position.set(-0.42, bottomY, 0);
+        group.add(jackRing);
+
+        const jackHoleGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.015, 24);
+        const jackHole = new THREE.Mesh(jackHoleGeo, portMat);
+        jackHole.position.set(-0.42, bottomY, 0);
+        group.add(jackHole);
 
         const speakerHoleGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.014, 10);
         for (let i = 0; i < 5; i++) {
@@ -333,7 +508,7 @@
         }
         for (let i = 0; i < 3; i++) {
           const lHole = new THREE.Mesh(speakerHoleGeo, portMat);
-          lHole.position.set(-0.2 - i * 0.044, bottomY, 0);
+          lHole.position.set(-0.14 - i * 0.044, bottomY, 0);
           group.add(lHole);
         }
 
@@ -403,33 +578,44 @@
           group.add(glass);
         });
 
-        const flashGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.02, 20);
+        const flashGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.016, 24);
         flashGeo.rotateX(Math.PI / 2);
         const flashMat = new THREE.MeshStandardMaterial({
-          color: 0xfff5d6,
-          emissive: 0x443618,
-          roughness: 0.2,
-          metalness: 0.3,
+          color: 0xe6e8ee,
+          metalness: 0.2,
+          roughness: 0.22,
         });
         const flashMesh = new THREE.Mesh(flashGeo, flashMat);
-        flashMesh.position.set(camX - 0.145, camY + 0.215, backZ - 0.036);
+        flashMesh.position.set(camX - 0.145, camY + 0.215, backZ - 0.051);
         group.add(flashMesh);
 
-        const lidarGeo = new THREE.CylinderGeometry(0.046, 0.046, 0.02, 20);
+        const flashRingGeo = new THREE.RingGeometry(0.052, 0.066, 24);
+        const flashRingMat = new THREE.MeshStandardMaterial({
+          color: 0x454954,
+          metalness: 0.85,
+          roughness: 0.25,
+          side: THREE.DoubleSide,
+        });
+        const flashRing = new THREE.Mesh(flashRingGeo, flashRingMat);
+        flashRing.rotation.y = Math.PI;
+        flashRing.position.set(camX - 0.145, camY + 0.215, backZ - 0.0595);
+        group.add(flashRing);
+
+        const lidarGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.016, 24);
         lidarGeo.rotateX(Math.PI / 2);
         const lidarMat = new THREE.MeshStandardMaterial({
-          color: 0x090a0d,
-          metalness: 0.8,
+          color: 0x040406,
+          metalness: 0.6,
           roughness: 0.12,
         });
         const lidarMesh = new THREE.Mesh(lidarGeo, lidarMat);
-        lidarMesh.position.set(camX - 0.145, camY - 0.215, backZ - 0.036);
+        lidarMesh.position.set(camX - 0.145, camY - 0.215, backZ - 0.051);
         group.add(lidarMesh);
 
-        const micBackGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.022, 12);
+        const micBackGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.016, 12);
         micBackGeo.rotateX(Math.PI / 2);
         const micBack = new THREE.Mesh(micBackGeo, portMat);
-        micBack.position.set(camX - 0.01, camY - 0.215, backZ - 0.036);
+        micBack.position.set(camX - 0.245, camY - 0.215, backZ - 0.051);
         group.add(micBack);
 
         const pearMat = new THREE.MeshStandardMaterial({
@@ -449,8 +635,16 @@
         const pearGeo = new THREE.ShapeGeometry(pearShape, 24);
         const pearBody = new THREE.Mesh(pearGeo, pearMat);
         pearBody.rotation.y = Math.PI;
+        pearBody.scale.x = -1;
+        pearBody.scale.y = 1;
         pearBody.position.set(0, -0.04, backZ - 0.002);
         group.add(pearBody);
+
+        const biteGeo = new THREE.CircleGeometry(0.062, 24);
+        const biteMesh = new THREE.Mesh(biteGeo, backPlateMat);
+        biteMesh.rotation.y = Math.PI;
+        biteMesh.position.set(-0.115, -0.06, backZ - 0.0025);
+        group.add(biteMesh);
 
         const stemShape = new THREE.Shape();
         stemShape.moveTo(-0.006, 0.14);
@@ -462,6 +656,8 @@
         const stemGeo = new THREE.ShapeGeometry(stemShape, 12);
         const pearStem = new THREE.Mesh(stemGeo, pearMat);
         pearStem.rotation.y = Math.PI;
+        pearStem.scale.x = -1;
+        pearStem.scale.y = 1;
         pearStem.position.set(0, -0.04, backZ - 0.002);
         group.add(pearStem);
 
@@ -473,6 +669,8 @@
         const leafGeo = new THREE.ShapeGeometry(leafShape, 12);
         const pearLeaf = new THREE.Mesh(leafGeo, pearMat);
         pearLeaf.rotation.y = Math.PI;
+        pearLeaf.scale.x = -1;
+        pearLeaf.scale.y = 1;
         pearLeaf.position.set(0, -0.04, backZ - 0.002);
         group.add(pearLeaf);
 
@@ -490,10 +688,14 @@
         frameTimer: 0,
         imgEl: null,
         lastImgDraw: 0,
+        lastSource: null,
       };
 
-      function presentFrameSource(source) {
+      function presentFrameSource(source, forceDraw) {
         if (!source) return;
+        animState.lastSource = source;
+        if (bootState.phase !== "done" && !forceDraw) return;
+
         const cw = texCanvas.width;
         const ch = texCanvas.height;
         const sw = source.width || source.naturalWidth || cw;
@@ -523,6 +725,11 @@
         texCtx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
         texCtx.restore();
         gifTexture.needsUpdate = true;
+      }
+
+      function markGifReady() {
+        bootState.gifReady = true;
+        bootState.targetProgress = 1;
       }
 
       async function decodeWithImageDecoder(arrayBuffer) {
@@ -559,6 +766,7 @@
             animState.frameIndex = 0;
             animState.frameTimer = 0;
             presentFrameSource(bitmaps[0].bmp);
+            markGifReady();
             return true;
           }
           return false;
@@ -618,6 +826,7 @@
             animState.frameIndex = 0;
             animState.frameTimer = 0;
             presentFrameSource(frames[0].canvas);
+            markGifReady();
             return true;
           }
           return false;
@@ -634,6 +843,7 @@
           animState.mode = "img";
           animState.imgEl = img;
           presentFrameSource(img);
+          markGifReady();
         };
         img.src = GIF_URL;
       }
@@ -658,12 +868,80 @@
             animState.mode = "img";
             animState.imgEl = blobImg;
             presentFrameSource(blobImg);
+            markGifReady();
           };
           blobImg.src = blobUrl;
         })
         .catch(() => {
           startPlainImgFallback();
         });
+
+      function updateBootSequence(dt) {
+        if (bootState.phase === "done") return;
+
+        if (bootState.phase === "loading") {
+          const rate = bootState.gifReady ? 2.4 : 0.7;
+          bootState.progress += (bootState.targetProgress - bootState.progress) * (1 - Math.exp(-rate * dt));
+
+          if (bootState.gifReady && bootState.progress >= 0.992) {
+            bootState.progress = 1;
+            drawFallbackTexture(1);
+            gifTexture.needsUpdate = true;
+            bootState.phase = "fading";
+            bootState.fadeAlpha = 0;
+            return;
+          }
+
+          drawFallbackTexture(bootState.progress);
+          gifTexture.needsUpdate = true;
+          return;
+        }
+
+        if (bootState.phase === "fading") {
+          bootState.fadeAlpha += dt * 2.2;
+          if (bootState.fadeAlpha >= 1) {
+            bootState.fadeAlpha = 1;
+            bootState.phase = "done";
+            if (animState.lastSource) {
+              presentFrameSource(animState.lastSource, true);
+            }
+            return;
+          }
+
+          drawFallbackTexture(1);
+          if (animState.lastSource) {
+            texCtx.save();
+            texCtx.globalAlpha = bootState.fadeAlpha;
+            const cw = texCanvas.width;
+            const ch = texCanvas.height;
+            const source = animState.lastSource;
+            const sw = source.width || source.naturalWidth || cw;
+            const sh = source.height || source.naturalHeight || ch;
+
+            texCtx.translate(cw / 2, ch / 2);
+            texCtx.rotate(Math.PI / 2);
+
+            const rotDstW = ch;
+            const rotDstH = cw;
+            const srcRatio = sw / sh;
+            const dstRatio = rotDstW / rotDstH;
+
+            let drawW = rotDstW;
+            let drawH = rotDstH;
+            if (srcRatio > dstRatio) {
+              drawH = rotDstH;
+              drawW = rotDstH * srcRatio;
+            } else {
+              drawW = rotDstW;
+              drawH = rotDstW / srcRatio;
+            }
+
+            texCtx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+            texCtx.restore();
+          }
+          gifTexture.needsUpdate = true;
+        }
+      }
 
       function updateGifFrames(dt, nowMs) {
         if (animState.mode === "bitmap" && animState.frames.length > 0) {
@@ -713,6 +991,50 @@
       );
       const randomTargetVel = angularVel.clone();
       let randomPickTimer = 1.6 + Math.random() * 2.2;
+      let rotationStopped = false;
+      const initialRotation = new THREE.Euler(-0.12, 0.35, 0.04);
+
+      const toggleRotBtn = document.getElementById("toggleRotBtn");
+      const rotIcon = document.getElementById("rotIcon");
+      const resetRotBtn = document.getElementById("resetRotBtn");
+
+      function updateRotButtonUI() {
+        toggleRotBtn.classList.toggle("paused", rotationStopped);
+        toggleRotBtn.title = rotationStopped ? "Resume rotation" : "Stop rotation";
+        toggleRotBtn.setAttribute("aria-label", rotationStopped ? "Resume rotation" : "Stop rotation");
+        if (rotationStopped) {
+          rotIcon.innerHTML = '<polygon points="4.5,3 13,8 4.5,13" />';
+        } else {
+          rotIcon.innerHTML = '<rect x="3.5" y="3" width="3" height="10" rx="0.8" /><rect x="9.5" y="3" width="3" height="10" rx="0.8" />';
+        }
+      }
+
+      toggleRotBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        rotationStopped = !rotationStopped;
+        if (rotationStopped) {
+          angularVel.set(0, 0, 0);
+          randomTargetVel.set(0, 0, 0);
+        } else {
+          randomTargetVel.set(
+            (Math.random() - 0.5) * 1.6,
+            (Math.random() - 0.5) * 1.9,
+            (Math.random() - 0.5) * 1.2
+          );
+          angularVel.copy(randomTargetVel);
+          randomPickTimer = 1.6 + Math.random() * 2.2;
+        }
+        updateRotButtonUI();
+      });
+
+      resetRotBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        phoneMesh.rotation.copy(initialRotation);
+        angularVel.set(0, 0, 0);
+        randomTargetVel.set(0, 0, 0);
+        rotationStopped = true;
+        updateRotButtonUI();
+      });
 
       let isDragging = false;
       let didDrag = false;
@@ -774,7 +1096,7 @@
           angularVel.y = Math.max(-7.5, Math.min(7.5, flickX));
           angularVel.x = Math.max(-7.5, Math.min(7.5, flickY));
           angularVel.z += (Math.random() - 0.5) * 2.0;
-        } else {
+        } else if (!rotationStopped) {
           angularVel.x += (Math.random() - 0.5) * 4.4;
           angularVel.y += (Math.random() - 0.5) * 4.4;
           angularVel.z += (Math.random() - 0.5) * 3.4;
@@ -803,6 +1125,7 @@
         lastTime = now;
 
         updateGifFrames(dt, now);
+        updateBootSequence(dt);
 
         particlePickTimer -= dt;
         if (particlePickTimer <= 0) {
@@ -818,7 +1141,7 @@
         particles.rotation.y += particleRotVel.y * dt;
         particles.rotation.z += particleRotVel.z * dt;
 
-        if (!isDragging) {
+        if (!isDragging && !rotationStopped) {
           randomPickTimer -= dt;
           if (randomPickTimer <= 0) {
             randomPickTimer = 1.6 + Math.random() * 2.6;
