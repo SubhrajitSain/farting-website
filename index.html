@@ -1,1 +1,559 @@
-<h1>testing</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bowser LMAO</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/dist/gifuct-js.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #scene:active {
+      cursor: grabbing;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Source GIF URL and 1x playback speed multiplier
+      const GIF_URL =
+        "https://static2.klipy.com/ii/e1b92bb53e0c9e442408bc677a56c789/f7/b3/ss7Nhkfqr65W6XIv.gif";
+      const GIF_SPEED_MULTIPLIER = 1;
+
+      const container = document.getElementById("scene");
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        100
+      );
+      camera.position.set(0, 0, 4.4);
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x000000, 1);
+      container.appendChild(renderer.domElement);
+
+      const compCanvas = document.createElement("canvas");
+      compCanvas.width = 512;
+      compCanvas.height = 512;
+      const compCtx = compCanvas.getContext("2d");
+
+      const texCanvas = document.createElement("canvas");
+      texCanvas.width = 512;
+      texCanvas.height = 512;
+      const texCtx = texCanvas.getContext("2d");
+
+      function drawFallbackTexture() {
+        texCtx.fillStyle = "#000000";
+        texCtx.fillRect(0, 0, texCanvas.width, texCanvas.height);
+
+        texCtx.fillStyle = "#ffffff";
+        const fontSize = Math.max(20, Math.round(Math.min(texCanvas.width, texCanvas.height) * 0.11));
+        texCtx.font = `600 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        texCtx.textAlign = "center";
+        texCtx.textBaseline = "middle";
+        texCtx.fillText("Loading...", texCanvas.width / 2, texCanvas.height / 2);
+      }
+      drawFallbackTexture();
+
+      const gifTexture = new THREE.CanvasTexture(texCanvas);
+      gifTexture.minFilter = THREE.LinearFilter;
+      gifTexture.magFilter = THREE.LinearFilter;
+      gifTexture.format = THREE.RGBAFormat;
+
+      const gifFaceMaterial = new THREE.MeshBasicMaterial({
+        map: gifTexture,
+        side: THREE.DoubleSide,
+      });
+
+      function createRoundedBoxGeometry(width, height, depth, radius, smoothness) {
+        const segs = Math.max(2, smoothness || 8);
+        const r = Math.min(
+          radius,
+          Math.max(0.01, width * 0.45),
+          Math.max(0.01, height * 0.45),
+          Math.max(0.01, depth * 0.45)
+        );
+        const w = Math.max(0.02, width - r * 2);
+        const h = Math.max(0.02, height - r * 2);
+        const d = Math.max(0.02, depth - r * 2);
+
+        const shape = new THREE.Shape();
+        const hw = w / 2;
+        const hh = h / 2;
+        shape.moveTo(-hw, -hh - r);
+        shape.lineTo(hw, -hh - r);
+        shape.absarc(hw, -hh, r, -Math.PI / 2, 0, false);
+        shape.lineTo(hw + r, hh);
+        shape.absarc(hw, hh, r, 0, Math.PI / 2, false);
+        shape.lineTo(-hw, hh + r);
+        shape.absarc(-hw, hh, r, Math.PI / 2, Math.PI, false);
+        shape.lineTo(-hw - r, -hh);
+        shape.absarc(-hw, -hh, r, Math.PI, Math.PI * 1.5, false);
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: d,
+          bevelEnabled: true,
+          bevelThickness: r,
+          bevelSize: r,
+          bevelSegments: segs,
+          curveSegments: segs,
+        });
+
+        geo.center();
+        geo.computeVertexNormals();
+
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        const norm = geo.attributes.normal;
+        geo.computeBoundingBox();
+        const min = geo.boundingBox.min;
+        const max = geo.boundingBox.max;
+        const spanX = Math.max(1e-5, max.x - min.x);
+        const spanY = Math.max(1e-5, max.y - min.y);
+        const spanZ = Math.max(1e-5, max.z - min.z);
+
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          const z = pos.getZ(i);
+          const nx = Math.abs(norm.getX(i));
+          const ny = Math.abs(norm.getY(i));
+          const nz = Math.abs(norm.getZ(i));
+
+          let u = (x - min.x) / spanX;
+          let v = (y - min.y) / spanY;
+
+          if (nx >= ny && nx >= nz) {
+            u = (z - min.z) / spanZ;
+            v = (y - min.y) / spanY;
+          } else if (ny >= nx && ny >= nz) {
+            u = (x - min.x) / spanX;
+            v = (z - min.z) / spanZ;
+          }
+
+          uv.setXY(i, u, v);
+        }
+        uv.needsUpdate = true;
+
+        return geo;
+      }
+
+      function createNonSquareGifBox(aspectRatio) {
+        const safeRatio = Math.max(0.45, Math.min(2.2, aspectRatio || 1.25));
+        const baseHeight = 1.65;
+        let width = baseHeight * safeRatio;
+        let height = baseHeight;
+
+        if (Math.abs(width - height) < 0.35) {
+          width = height * 1.45;
+        }
+
+        const maxSpan = 2.6;
+        if (width > maxSpan) {
+          const scale = maxSpan / width;
+          width *= scale;
+          height *= scale;
+        }
+
+        const depth = Math.max(0.35, Math.min(width, height) * 0.38);
+        const cornerRadius = Math.min(width, height, depth) * 0.22;
+        const geo = createRoundedBoxGeometry(width, height, depth, cornerRadius, 10);
+        const mesh = new THREE.Mesh(geo, gifFaceMaterial);
+        mesh.rotation.set(
+          (Math.random() - 0.5) * 0.6,
+          (Math.random() - 0.5) * 0.9,
+          (Math.random() - 0.5) * 0.4
+        );
+        return mesh;
+      }
+
+      let boxMesh = createNonSquareGifBox(1.45);
+      scene.add(boxMesh);
+
+      function updateBoxAspect(aspectRatio) {
+        const prevRot = boxMesh.rotation.clone();
+        scene.remove(boxMesh);
+        boxMesh.geometry.dispose();
+        boxMesh = createNonSquareGifBox(aspectRatio);
+        boxMesh.rotation.copy(prevRot);
+        scene.add(boxMesh);
+      }
+
+      function resizeCanvasesForGif(natW, natH) {
+        if (!natW || !natH) return;
+        const maxDim = 512;
+        if (natW >= natH) {
+          texCanvas.width = maxDim;
+          texCanvas.height = Math.max(64, Math.round((maxDim * natH) / natW));
+        } else {
+          texCanvas.height = maxDim;
+          texCanvas.width = Math.max(64, Math.round((maxDim * natW) / natH));
+        }
+        drawFallbackTexture();
+        gifTexture.needsUpdate = true;
+        updateBoxAspect(natW / natH);
+      }
+
+      const animState = {
+        mode: "none",
+        frames: [],
+        frameIndex: 0,
+        frameTimer: 0,
+        imgEl: null,
+        lastImgDraw: 0,
+      };
+
+      function presentFrameSource(source) {
+        if (!source) return;
+        texCtx.clearRect(0, 0, texCanvas.width, texCanvas.height);
+        texCtx.drawImage(source, 0, 0, texCanvas.width, texCanvas.height);
+        gifTexture.needsUpdate = true;
+      }
+
+      async function decodeWithImageDecoder(arrayBuffer) {
+        if (typeof window.ImageDecoder !== "function") return false;
+        try {
+          const decoder = new window.ImageDecoder({
+            data: arrayBuffer,
+            type: "image/gif",
+          });
+          await decoder.tracks.ready;
+          const track = decoder.tracks.selectedTrack;
+          const count = track ? track.frameCount : 0;
+          if (!count || count < 1) {
+            decoder.close();
+            return false;
+          }
+
+          const bitmaps = [];
+          for (let i = 0; i < count; i++) {
+            const res = await decoder.decode({ frameIndex: i });
+            const baseDelaySec = Math.max(
+              0.02,
+              Math.min(0.5, (res.image.duration || 80000) / 1000000)
+            );
+            const delaySec = Math.max(0.012, baseDelaySec / GIF_SPEED_MULTIPLIER);
+            const bmp = await createImageBitmap(res.image);
+            res.image.close();
+            bitmaps.push({ bmp, delaySec });
+          }
+          decoder.close();
+
+          if (bitmaps.length > 0) {
+            resizeCanvasesForGif(bitmaps[0].bmp.width, bitmaps[0].bmp.height);
+            animState.mode = "bitmap";
+            animState.frames = bitmaps;
+            animState.frameIndex = 0;
+            animState.frameTimer = 0;
+            presentFrameSource(bitmaps[0].bmp);
+            return true;
+          }
+          return false;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function decodeWithGifuctJs(arrayBuffer) {
+        if (!window.gifuct || typeof window.gifuct.parseGIF !== "function") {
+          return false;
+        }
+        try {
+          const parsed = window.gifuct.parseGIF(arrayBuffer);
+          const rawFrames = window.gifuct.decompressFrames(parsed, true);
+          if (!rawFrames || rawFrames.length === 0) return false;
+
+          const gifW = (parsed.lsd && parsed.lsd.width) || rawFrames[0].dims.width || 512;
+          const gifH = (parsed.lsd && parsed.lsd.height) || rawFrames[0].dims.height || 512;
+
+          compCanvas.width = gifW;
+          compCanvas.height = gifH;
+          compCtx.clearRect(0, 0, gifW, gifH);
+
+          const patchCanvas = document.createElement("canvas");
+          const patchCtx = patchCanvas.getContext("2d");
+
+          const frames = [];
+          for (let i = 0; i < rawFrames.length; i++) {
+            const f = rawFrames[i];
+            const dims = f.dims;
+
+            if (f.disposalType === 2) {
+              compCtx.clearRect(dims.left, dims.top, dims.width, dims.height);
+            }
+
+            patchCanvas.width = dims.width;
+            patchCanvas.height = dims.height;
+            const imgData = patchCtx.createImageData(dims.width, dims.height);
+            imgData.data.set(f.patch);
+            patchCtx.putImageData(imgData, 0, 0);
+            compCtx.drawImage(patchCanvas, dims.left, dims.top);
+
+            const frameSnap = document.createElement("canvas");
+            frameSnap.width = gifW;
+            frameSnap.height = gifH;
+            frameSnap.getContext("2d").drawImage(compCanvas, 0, 0);
+
+            const delayMs = (f.delay || 8) * 10;
+            const baseDelaySec = Math.max(0.02, Math.min(0.5, delayMs / 1000));
+            const delaySec = Math.max(0.012, baseDelaySec / GIF_SPEED_MULTIPLIER);
+            frames.push({ canvas: frameSnap, delaySec });
+          }
+
+          if (frames.length > 0) {
+            resizeCanvasesForGif(gifW, gifH);
+            animState.mode = "gifuct";
+            animState.frames = frames;
+            animState.frameIndex = 0;
+            animState.frameTimer = 0;
+            presentFrameSource(frames[0].canvas);
+            return true;
+          }
+          return false;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function startPlainImgFallback() {
+        if (animState.mode === "bitmap" || animState.mode === "gifuct") return;
+        const img = new Image();
+        img.onload = function () {
+          if (animState.mode === "bitmap" || animState.mode === "gifuct") return;
+          const w = img.naturalWidth || 512;
+          const h = img.naturalHeight || 512;
+          resizeCanvasesForGif(w, h);
+          animState.mode = "img";
+          animState.imgEl = img;
+          presentFrameSource(img);
+        };
+        img.src = GIF_URL;
+      }
+
+      fetch(GIF_URL, { mode: "cors" })
+        .then((resp) => {
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          return resp.blob();
+        })
+        .then(async (blob) => {
+          const buf = await blob.arrayBuffer();
+          const usedDecoder = await decodeWithImageDecoder(buf);
+          if (usedDecoder) return;
+
+          const usedGifuct = decodeWithGifuctJs(buf);
+          if (usedGifuct) return;
+
+          const blobUrl = URL.createObjectURL(blob);
+          const blobImg = new Image();
+          blobImg.onload = function () {
+            if (animState.mode !== "none") return;
+            resizeCanvasesForGif(blobImg.naturalWidth || 512, blobImg.naturalHeight || 512);
+            animState.mode = "img";
+            animState.imgEl = blobImg;
+            presentFrameSource(blobImg);
+          };
+          blobImg.src = blobUrl;
+        })
+        .catch(() => {
+          startPlainImgFallback();
+        });
+
+      function updateGifFrames(dt, nowMs) {
+        if (animState.mode === "bitmap" && animState.frames.length > 0) {
+          animState.frameTimer += dt;
+          const cur = animState.frames[animState.frameIndex];
+          if (cur && animState.frameTimer >= cur.delaySec) {
+            animState.frameTimer %= cur.delaySec;
+            animState.frameIndex = (animState.frameIndex + 1) % animState.frames.length;
+            presentFrameSource(animState.frames[animState.frameIndex].bmp);
+          }
+          return;
+        }
+
+        if (animState.mode === "gifuct" && animState.frames.length > 0) {
+          animState.frameTimer += dt;
+          const cur = animState.frames[animState.frameIndex];
+          if (cur && animState.frameTimer >= cur.delaySec) {
+            animState.frameTimer %= cur.delaySec;
+            animState.frameIndex = (animState.frameIndex + 1) % animState.frames.length;
+            presentFrameSource(animState.frames[animState.frameIndex].canvas);
+          }
+          return;
+        }
+
+        if (animState.mode === "img" && animState.imgEl) {
+          const imgDrawIntervalMs = 24 / GIF_SPEED_MULTIPLIER;
+          if (nowMs - animState.lastImgDraw >= imgDrawIntervalMs) {
+            animState.lastImgDraw = nowMs;
+            try {
+              presentFrameSource(animState.imgEl);
+            } catch (_) {}
+          }
+        }
+      }
+
+      const angularVel = new THREE.Vector3(
+        (Math.random() - 0.5) * 1.0,
+        (Math.random() - 0.5) * 1.3,
+        (Math.random() - 0.5) * 0.8
+      );
+      const randomTargetVel = angularVel.clone();
+      let randomPickTimer = 1.6 + Math.random() * 2.2;
+
+      let isDragging = false;
+      let didDrag = false;
+      let prevX = 0;
+      let prevY = 0;
+      let prevTime = 0;
+      let flickX = 0;
+      let flickY = 0;
+
+      function onPointerDown(e) {
+        isDragging = true;
+        didDrag = false;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        prevTime = performance.now();
+        flickX = 0;
+        flickY = 0;
+        if (renderer.domElement.setPointerCapture && e.pointerId !== undefined) {
+          try {
+            renderer.domElement.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+        const now = performance.now();
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        const dtMs = Math.max(8, now - prevTime);
+
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+          didDrag = true;
+        }
+
+        const sensitivity = 0.0085;
+        boxMesh.rotation.y += dx * sensitivity;
+        boxMesh.rotation.x += dy * sensitivity;
+
+        flickX = (dx / dtMs) * 18;
+        flickY = (dy / dtMs) * 18;
+
+        prevX = e.clientX;
+        prevY = e.clientY;
+        prevTime = now;
+      }
+
+      function onPointerUp(e) {
+        if (!isDragging) return;
+        isDragging = false;
+
+        if (renderer.domElement.releasePointerCapture && e.pointerId !== undefined) {
+          try {
+            renderer.domElement.releasePointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+
+        if (didDrag) {
+          angularVel.y = Math.max(-7.5, Math.min(7.5, flickX));
+          angularVel.x = Math.max(-7.5, Math.min(7.5, flickY));
+          angularVel.z += (Math.random() - 0.5) * 2.2;
+        } else {
+          angularVel.x += (Math.random() - 0.5) * 4.6;
+          angularVel.y += (Math.random() - 0.5) * 4.6;
+          angularVel.z += (Math.random() - 0.5) * 3.6;
+        }
+        randomPickTimer = 1.8 + Math.random() * 2.0;
+      }
+
+      const domEl = renderer.domElement;
+      domEl.addEventListener("pointerdown", onPointerDown);
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      });
+
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        updateGifFrames(dt * GIF_SPEED_MULTIPLIER, now);
+
+        if (!isDragging) {
+          randomPickTimer -= dt;
+          if (randomPickTimer <= 0) {
+            randomPickTimer = 1.6 + Math.random() * 2.6;
+            randomTargetVel.set(
+              (Math.random() - 0.5) * 1.8,
+              (Math.random() - 0.5) * 2.1,
+              (Math.random() - 0.5) * 1.4
+            );
+          }
+
+          const blend = 1 - Math.exp(-1.6 * dt);
+          angularVel.lerp(randomTargetVel, blend);
+
+          boxMesh.rotation.x += angularVel.x * dt;
+          boxMesh.rotation.y += angularVel.y * dt;
+          boxMesh.rotation.z += angularVel.z * dt;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
