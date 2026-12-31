@@ -3,36 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bowser LMAO</title>
+  <title>fart.ing.ng</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/dist/gifuct-js.min.js"></script>
 
   <style>
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
+
     html,
     body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #000000;
+      background: radial-gradient(circle at 50% 45%, #161822 0%, #06070a 65%, #000000 100%);
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
+
+    .watermark {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      font-size: clamp(3rem, 12vw, 10rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.045);
+      pointer-events: none;
+      z-index: 0;
+      white-space: nowrap;
+    }
+
     #scene {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       cursor: grab;
+      z-index: 1;
     }
+
     #scene:active {
       cursor: grabbing;
     }
+
     canvas {
       display: block;
       width: 100%;
@@ -41,16 +64,15 @@
   </style>
 </head>
 <body>
+  <div class="watermark">fart.ing.ng</div>
   <div id="scene"></div>
 
   <script>
     (function () {
       "use strict";
 
-      // Source GIF URL and 1x playback speed multiplier
       const GIF_URL =
         "https://static2.klipy.com/ii/e1b92bb53e0c9e442408bc677a56c789/f7/b3/ss7Nhkfqr65W6XIv.gif";
-      const GIF_SPEED_MULTIPLIER = 1;
 
       const container = document.getElementById("scene");
       const scene = new THREE.Scene();
@@ -61,16 +83,54 @@
         0.1,
         100
       );
-      camera.position.set(0, 0, 4.4);
+      camera.position.set(0, 0, 5.2);
 
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
+        alpha: true,
         powerPreference: "high-performance",
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setClearColor(0x000000, 1);
+      renderer.setClearColor(0x000000, 0);
       container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xd8e0ff, 0.65);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(4, 5, 6);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x88a4ff, 0.6);
+      fillLight.position.set(-5, 1, 3);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0x9fb8ff, 0.9);
+      rimLight.position.set(-3, -4, -5);
+      scene.add(rimLight);
+
+      const backLight = new THREE.DirectionalLight(0xffffff, 0.7);
+      backLight.position.set(3, 3, -6);
+      scene.add(backLight);
+
+      const particleCount = 120;
+      const particlePositions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        particlePositions[i * 3] = (Math.random() - 0.5) * 14;
+        particlePositions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+        particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 10 - 2;
+      }
+      const particleGeo = new THREE.BufferGeometry();
+      particleGeo.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+      const particleMat = new THREE.PointsMaterial({
+        color: 0xff66cc,
+        size: 0.032,
+        transparent: true,
+        opacity: 0.4,
+      });
+      const particles = new THREE.Points(particleGeo, particleMat);
+      scene.add(particles);
 
       const compCanvas = document.createElement("canvas");
       compCanvas.width = 512;
@@ -79,19 +139,23 @@
 
       const texCanvas = document.createElement("canvas");
       texCanvas.width = 512;
-      texCanvas.height = 512;
+      texCanvas.height = 1024;
       const texCtx = texCanvas.getContext("2d");
 
       function drawFallbackTexture() {
         texCtx.fillStyle = "#000000";
         texCtx.fillRect(0, 0, texCanvas.width, texCanvas.height);
 
+        texCtx.save();
+        texCtx.translate(texCanvas.width / 2, texCanvas.height / 2);
+        texCtx.rotate(Math.PI / 2);
         texCtx.fillStyle = "#ffffff";
-        const fontSize = Math.max(20, Math.round(Math.min(texCanvas.width, texCanvas.height) * 0.11));
-        texCtx.font = `600 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        const fontSize = Math.max(24, Math.round(texCanvas.width * 0.1));
+        texCtx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         texCtx.textAlign = "center";
         texCtx.textBaseline = "middle";
-        texCtx.fillText("Loading...", texCanvas.width / 2, texCanvas.height / 2);
+        texCtx.fillText("Loading...", 0, 0);
+        texCtx.restore();
       }
       drawFallbackTexture();
 
@@ -100,139 +164,324 @@
       gifTexture.magFilter = THREE.LinearFilter;
       gifTexture.format = THREE.RGBAFormat;
 
-      const gifFaceMaterial = new THREE.MeshBasicMaterial({
-        map: gifTexture,
-        side: THREE.DoubleSide,
-      });
-
-      function createRoundedBoxGeometry(width, height, depth, radius, smoothness) {
-        const segs = Math.max(2, smoothness || 8);
-        const r = Math.min(
-          radius,
-          Math.max(0.01, width * 0.45),
-          Math.max(0.01, height * 0.45),
-          Math.max(0.01, depth * 0.45)
-        );
-        const w = Math.max(0.02, width - r * 2);
-        const h = Math.max(0.02, height - r * 2);
-        const d = Math.max(0.02, depth - r * 2);
-
+      function createRoundedRectShape(width, height, radius) {
         const shape = new THREE.Shape();
-        const hw = w / 2;
-        const hh = h / 2;
-        shape.moveTo(-hw, -hh - r);
-        shape.lineTo(hw, -hh - r);
-        shape.absarc(hw, -hh, r, -Math.PI / 2, 0, false);
-        shape.lineTo(hw + r, hh);
-        shape.absarc(hw, hh, r, 0, Math.PI / 2, false);
-        shape.lineTo(-hw, hh + r);
-        shape.absarc(-hw, hh, r, Math.PI / 2, Math.PI, false);
-        shape.lineTo(-hw - r, -hh);
-        shape.absarc(-hw, -hh, r, Math.PI, Math.PI * 1.5, false);
+        const x = -width / 2;
+        const y = -height / 2;
+        const r = Math.min(radius, width / 2, height / 2);
+        shape.moveTo(x + r, y);
+        shape.lineTo(x + width - r, y);
+        shape.quadraticCurveTo(x + width, y, x + width, y + r);
+        shape.lineTo(x + width, y + height - r);
+        shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        shape.lineTo(x + r, y + height);
+        shape.quadraticCurveTo(x, y + height, x, y + height - r);
+        shape.lineTo(x, y + r);
+        shape.quadraticCurveTo(x, y, x + r, y);
+        return shape;
+      }
 
-        const geo = new THREE.ExtrudeGeometry(shape, {
-          depth: d,
-          bevelEnabled: true,
-          bevelThickness: r,
-          bevelSize: r,
-          bevelSegments: segs,
-          curveSegments: segs,
-        });
-
-        geo.center();
-        geo.computeVertexNormals();
-
+      function createRoundedPlaneGeometry(width, height, radius) {
+        const shape = createRoundedRectShape(width, height, radius);
+        const geo = new THREE.ShapeGeometry(shape, 24);
         const pos = geo.attributes.position;
         const uv = geo.attributes.uv;
-        const norm = geo.attributes.normal;
-        geo.computeBoundingBox();
-        const min = geo.boundingBox.min;
-        const max = geo.boundingBox.max;
-        const spanX = Math.max(1e-5, max.x - min.x);
-        const spanY = Math.max(1e-5, max.y - min.y);
-        const spanZ = Math.max(1e-5, max.z - min.z);
-
         for (let i = 0; i < pos.count; i++) {
-          const x = pos.getX(i);
-          const y = pos.getY(i);
-          const z = pos.getZ(i);
-          const nx = Math.abs(norm.getX(i));
-          const ny = Math.abs(norm.getY(i));
-          const nz = Math.abs(norm.getZ(i));
-
-          let u = (x - min.x) / spanX;
-          let v = (y - min.y) / spanY;
-
-          if (nx >= ny && nx >= nz) {
-            u = (z - min.z) / spanZ;
-            v = (y - min.y) / spanY;
-          } else if (ny >= nx && ny >= nz) {
-            u = (x - min.x) / spanX;
-            v = (z - min.z) / spanZ;
-          }
-
-          uv.setXY(i, u, v);
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          uv.setXY(i, (px + width / 2) / width, (py + height / 2) / height);
         }
         uv.needsUpdate = true;
-
         return geo;
       }
 
-      function createNonSquareGifBox(aspectRatio) {
-        const safeRatio = Math.max(0.45, Math.min(2.2, aspectRatio || 1.25));
-        const baseHeight = 1.65;
-        let width = baseHeight * safeRatio;
-        let height = baseHeight;
+      function createPhoneGroup() {
+        const group = new THREE.Group();
 
-        if (Math.abs(width - height) < 0.35) {
-          width = height * 1.45;
-        }
+        const phoneW = 1.4;
+        const phoneH = 2.86;
+        const phoneD = 0.15;
+        const cornerR = 0.24;
+        const bevel = 0.02;
 
-        const maxSpan = 2.6;
-        if (width > maxSpan) {
-          const scale = maxSpan / width;
-          width *= scale;
-          height *= scale;
-        }
-
-        const depth = Math.max(0.35, Math.min(width, height) * 0.38);
-        const cornerRadius = Math.min(width, height, depth) * 0.22;
-        const geo = createRoundedBoxGeometry(width, height, depth, cornerRadius, 10);
-        const mesh = new THREE.Mesh(geo, gifFaceMaterial);
-        mesh.rotation.set(
-          (Math.random() - 0.5) * 0.6,
-          (Math.random() - 0.5) * 0.9,
-          (Math.random() - 0.5) * 0.4
+        const bodyShape = createRoundedRectShape(
+          phoneW - bevel * 2,
+          phoneH - bevel * 2,
+          cornerR - bevel
         );
-        return mesh;
-      }
+        const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+          depth: phoneD - bevel * 2,
+          bevelEnabled: true,
+          bevelThickness: bevel,
+          bevelSize: bevel,
+          bevelSegments: 6,
+          curveSegments: 20,
+        });
+        bodyGeo.center();
 
-      let boxMesh = createNonSquareGifBox(1.45);
-      scene.add(boxMesh);
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x16171a,
+          metalness: 0.78,
+          roughness: 0.26,
+        });
+        const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+        group.add(bodyMesh);
 
-      function updateBoxAspect(aspectRatio) {
-        const prevRot = boxMesh.rotation.clone();
-        scene.remove(boxMesh);
-        boxMesh.geometry.dispose();
-        boxMesh = createNonSquareGifBox(aspectRatio);
-        boxMesh.rotation.copy(prevRot);
-        scene.add(boxMesh);
-      }
+        const backPlateGeo = createRoundedPlaneGeometry(phoneW - 0.03, phoneH - 0.03, cornerR - 0.015);
+        const backPlateMat = new THREE.MeshStandardMaterial({
+          color: 0x0e0f12,
+          metalness: 0.35,
+          roughness: 0.42,
+        });
+        const backPlate = new THREE.Mesh(backPlateGeo, backPlateMat);
+        backPlate.rotation.y = Math.PI;
+        backPlate.position.z = -phoneD / 2 - 0.001;
+        group.add(backPlate);
 
-      function resizeCanvasesForGif(natW, natH) {
-        if (!natW || !natH) return;
-        const maxDim = 512;
-        if (natW >= natH) {
-          texCanvas.width = maxDim;
-          texCanvas.height = Math.max(64, Math.round((maxDim * natH) / natW));
-        } else {
-          texCanvas.height = maxDim;
-          texCanvas.width = Math.max(64, Math.round((maxDim * natW) / natH));
+        const screenW = phoneW - 0.09;
+        const screenH = phoneH - 0.09;
+        const screenR = cornerR - 0.04;
+        const frontZ = phoneD / 2 + 0.002;
+
+        const bezelGeo = createRoundedPlaneGeometry(phoneW - 0.04, phoneH - 0.04, cornerR - 0.018);
+        const bezelMat = new THREE.MeshStandardMaterial({
+          color: 0x030304,
+          metalness: 0.2,
+          roughness: 0.14,
+        });
+        const bezelMesh = new THREE.Mesh(bezelGeo, bezelMat);
+        bezelMesh.position.z = frontZ - 0.001;
+        group.add(bezelMesh);
+
+        const screenMat = new THREE.MeshBasicMaterial({
+          map: gifTexture,
+        });
+        const screenGeo = createRoundedPlaneGeometry(screenW, screenH, screenR);
+        const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+        screenMesh.position.set(0, 0, frontZ + 0.001);
+        group.add(screenMesh);
+
+        const islandPillShape = createRoundedRectShape(0.36, 0.095, 0.0475);
+        const islandPillGeo = new THREE.ShapeGeometry(islandPillShape, 16);
+        const islandPillMat = new THREE.MeshBasicMaterial({ color: 0x020203 });
+        const dynamicIsland = new THREE.Mesh(islandPillGeo, islandPillMat);
+        dynamicIsland.position.set(0, screenH / 2 - 0.12, frontZ + 0.0025);
+        group.add(dynamicIsland);
+
+        const frontCamGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.01, 16);
+        frontCamGeo.rotateX(Math.PI / 2);
+        const frontCamMat = new THREE.MeshStandardMaterial({
+          color: 0x101c38,
+          metalness: 0.95,
+          roughness: 0.06,
+        });
+        const frontCamMesh = new THREE.Mesh(frontCamGeo, frontCamMat);
+        frontCamMesh.position.set(0.11, screenH / 2 - 0.12, frontZ + 0.003);
+        group.add(frontCamMesh);
+
+        const btnMat = new THREE.MeshStandardMaterial({
+          color: 0x22242a,
+          metalness: 0.88,
+          roughness: 0.22,
+        });
+
+        const powerBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.34, 0.036), btnMat);
+        powerBtn.position.set(phoneW / 2 + 0.006, 0.42, 0);
+        group.add(powerBtn);
+
+        const actionBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.036), btnMat);
+        actionBtn.position.set(-phoneW / 2 - 0.006, 0.9, 0);
+        group.add(actionBtn);
+
+        const volUpBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.24, 0.036), btnMat);
+        volUpBtn.position.set(-phoneW / 2 - 0.006, 0.58, 0);
+        group.add(volUpBtn);
+
+        const volDownBtn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.24, 0.036), btnMat);
+        volDownBtn.position.set(-phoneW / 2 - 0.006, 0.28, 0);
+        group.add(volDownBtn);
+
+        const simTrayGeo = new THREE.BoxGeometry(0.012, 0.24, 0.034);
+        const simTrayMat = new THREE.MeshStandardMaterial({
+          color: 0x111216,
+          metalness: 0.6,
+          roughness: 0.38,
+        });
+        const simTray = new THREE.Mesh(simTrayGeo, simTrayMat);
+        simTray.position.set(-phoneW / 2 - 0.002, -0.35, 0);
+        group.add(simTray);
+
+        const simPinGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.016, 12);
+        simPinGeo.rotateZ(Math.PI / 2);
+        const simPinMat = new THREE.MeshBasicMaterial({ color: 0x040406 });
+        const simPin = new THREE.Mesh(simPinGeo, simPinMat);
+        simPin.position.set(-phoneW / 2 - 0.004, -0.26, 0);
+        group.add(simPin);
+
+        const bottomY = -phoneH / 2 - 0.002;
+        const portMat = new THREE.MeshBasicMaterial({ color: 0x040406 });
+        const usbGeo = new THREE.BoxGeometry(0.18, 0.012, 0.052);
+        const usbMesh = new THREE.Mesh(usbGeo, portMat);
+        usbMesh.position.set(0, bottomY, 0);
+        group.add(usbMesh);
+
+        const speakerHoleGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.014, 10);
+        for (let i = 0; i < 5; i++) {
+          const rHole = new THREE.Mesh(speakerHoleGeo, portMat);
+          rHole.position.set(0.2 + i * 0.044, bottomY, 0);
+          group.add(rHole);
         }
-        drawFallbackTexture();
-        gifTexture.needsUpdate = true;
-        updateBoxAspect(natW / natH);
+        for (let i = 0; i < 3; i++) {
+          const lHole = new THREE.Mesh(speakerHoleGeo, portMat);
+          lHole.position.set(-0.2 - i * 0.044, bottomY, 0);
+          group.add(lHole);
+        }
+
+        const backZ = -phoneD / 2 - 0.002;
+        const camX = 0.27;
+        const camY = 0.94;
+
+        const islandShape = createRoundedRectShape(0.68, 0.72, 0.16);
+        const islandGeo = new THREE.ExtrudeGeometry(islandShape, {
+          depth: 0.036,
+          bevelEnabled: true,
+          bevelThickness: 0.014,
+          bevelSize: 0.014,
+          bevelSegments: 5,
+          curveSegments: 16,
+        });
+        islandGeo.center();
+        const islandMat = new THREE.MeshStandardMaterial({
+          color: 0x131418,
+          metalness: 0.52,
+          roughness: 0.2,
+        });
+        const islandMesh = new THREE.Mesh(islandGeo, islandMat);
+        islandMesh.position.set(camX, camY, backZ - 0.018);
+        group.add(islandMesh);
+
+        const lensOuterGeo = new THREE.CylinderGeometry(0.135, 0.135, 0.046, 32);
+        lensOuterGeo.rotateX(Math.PI / 2);
+        const lensOuterMat = new THREE.MeshStandardMaterial({
+          color: 0x262830,
+          metalness: 0.92,
+          roughness: 0.18,
+        });
+
+        const lensInnerGeo = new THREE.CylinderGeometry(0.106, 0.106, 0.05, 32);
+        lensInnerGeo.rotateX(Math.PI / 2);
+        const lensInnerMat = new THREE.MeshStandardMaterial({
+          color: 0x050609,
+          metalness: 0.96,
+          roughness: 0.06,
+        });
+
+        const lensGlassGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.054, 24);
+        lensGlassGeo.rotateX(Math.PI / 2);
+        const lensGlassMat = new THREE.MeshStandardMaterial({
+          color: 0x0f1d3a,
+          metalness: 0.98,
+          roughness: 0.03,
+        });
+
+        const lensCoords = [
+          [camX + 0.155, camY + 0.165],
+          [camX + 0.155, camY - 0.165],
+          [camX - 0.145, camY],
+        ];
+        lensCoords.forEach(([lx, ly]) => {
+          const outer = new THREE.Mesh(lensOuterGeo, lensOuterMat);
+          outer.position.set(lx, ly, backZ - 0.04);
+          group.add(outer);
+
+          const inner = new THREE.Mesh(lensInnerGeo, lensInnerMat);
+          inner.position.set(lx, ly, backZ - 0.042);
+          group.add(inner);
+
+          const glass = new THREE.Mesh(lensGlassGeo, lensGlassMat);
+          glass.position.set(lx, ly, backZ - 0.044);
+          group.add(glass);
+        });
+
+        const flashGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.02, 20);
+        flashGeo.rotateX(Math.PI / 2);
+        const flashMat = new THREE.MeshStandardMaterial({
+          color: 0xfff5d6,
+          emissive: 0x443618,
+          roughness: 0.2,
+          metalness: 0.3,
+        });
+        const flashMesh = new THREE.Mesh(flashGeo, flashMat);
+        flashMesh.position.set(camX - 0.145, camY + 0.215, backZ - 0.036);
+        group.add(flashMesh);
+
+        const lidarGeo = new THREE.CylinderGeometry(0.046, 0.046, 0.02, 20);
+        lidarGeo.rotateX(Math.PI / 2);
+        const lidarMat = new THREE.MeshStandardMaterial({
+          color: 0x090a0d,
+          metalness: 0.8,
+          roughness: 0.12,
+        });
+        const lidarMesh = new THREE.Mesh(lidarGeo, lidarMat);
+        lidarMesh.position.set(camX - 0.145, camY - 0.215, backZ - 0.036);
+        group.add(lidarMesh);
+
+        const micBackGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.022, 12);
+        micBackGeo.rotateX(Math.PI / 2);
+        const micBack = new THREE.Mesh(micBackGeo, portMat);
+        micBack.position.set(camX - 0.01, camY - 0.215, backZ - 0.036);
+        group.add(micBack);
+
+        const pearMat = new THREE.MeshStandardMaterial({
+          color: 0x3b3e47,
+          metalness: 0.92,
+          roughness: 0.16,
+        });
+
+        const pearShape = new THREE.Shape();
+        pearShape.moveTo(0, 0.15);
+        pearShape.bezierCurveTo(0.055, 0.15, 0.075, 0.07, 0.095, 0.01);
+        pearShape.bezierCurveTo(0.135, -0.06, 0.13, -0.17, 0.05, -0.185);
+        pearShape.bezierCurveTo(0.015, -0.192, -0.015, -0.192, -0.05, -0.185);
+        pearShape.bezierCurveTo(-0.13, -0.17, -0.135, -0.06, -0.095, 0.01);
+        pearShape.bezierCurveTo(-0.075, 0.07, -0.055, 0.15, 0, 0.15);
+
+        const pearGeo = new THREE.ShapeGeometry(pearShape, 24);
+        const pearBody = new THREE.Mesh(pearGeo, pearMat);
+        pearBody.rotation.y = Math.PI;
+        pearBody.position.set(0, -0.04, backZ - 0.002);
+        group.add(pearBody);
+
+        const stemShape = new THREE.Shape();
+        stemShape.moveTo(-0.006, 0.14);
+        stemShape.quadraticCurveTo(-0.002, 0.2, 0.014, 0.23);
+        stemShape.lineTo(0.024, 0.222);
+        stemShape.quadraticCurveTo(0.009, 0.192, 0.006, 0.14);
+        stemShape.closePath();
+
+        const stemGeo = new THREE.ShapeGeometry(stemShape, 12);
+        const pearStem = new THREE.Mesh(stemGeo, pearMat);
+        pearStem.rotation.y = Math.PI;
+        pearStem.position.set(0, -0.04, backZ - 0.002);
+        group.add(pearStem);
+
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0.01, 0.175);
+        leafShape.quadraticCurveTo(0.075, 0.215, 0.095, 0.165);
+        leafShape.quadraticCurveTo(0.045, 0.14, 0.01, 0.175);
+
+        const leafGeo = new THREE.ShapeGeometry(leafShape, 12);
+        const pearLeaf = new THREE.Mesh(leafGeo, pearMat);
+        pearLeaf.rotation.y = Math.PI;
+        pearLeaf.position.set(0, -0.04, backZ - 0.002);
+        group.add(pearLeaf);
+
+        group.rotation.set(-0.12, 0.35, 0.04);
+        return group;
       }
+
+      const phoneMesh = createPhoneGroup();
+      scene.add(phoneMesh);
 
       const animState = {
         mode: "none",
@@ -245,8 +494,34 @@
 
       function presentFrameSource(source) {
         if (!source) return;
-        texCtx.clearRect(0, 0, texCanvas.width, texCanvas.height);
-        texCtx.drawImage(source, 0, 0, texCanvas.width, texCanvas.height);
+        const cw = texCanvas.width;
+        const ch = texCanvas.height;
+        const sw = source.width || source.naturalWidth || cw;
+        const sh = source.height || source.naturalHeight || ch;
+
+        texCtx.save();
+        texCtx.fillStyle = "#000000";
+        texCtx.fillRect(0, 0, cw, ch);
+        texCtx.translate(cw / 2, ch / 2);
+        texCtx.rotate(Math.PI / 2);
+
+        const rotDstW = ch;
+        const rotDstH = cw;
+        const srcRatio = sw / sh;
+        const dstRatio = rotDstW / rotDstH;
+
+        let drawW = rotDstW;
+        let drawH = rotDstH;
+        if (srcRatio > dstRatio) {
+          drawH = rotDstH;
+          drawW = rotDstH * srcRatio;
+        } else {
+          drawW = rotDstW;
+          drawH = rotDstW / srcRatio;
+        }
+
+        texCtx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+        texCtx.restore();
         gifTexture.needsUpdate = true;
       }
 
@@ -272,15 +547,13 @@
               0.02,
               Math.min(0.5, (res.image.duration || 80000) / 1000000)
             );
-            const delaySec = Math.max(0.012, baseDelaySec / GIF_SPEED_MULTIPLIER);
             const bmp = await createImageBitmap(res.image);
             res.image.close();
-            bitmaps.push({ bmp, delaySec });
+            bitmaps.push({ bmp, delaySec: baseDelaySec });
           }
           decoder.close();
 
           if (bitmaps.length > 0) {
-            resizeCanvasesForGif(bitmaps[0].bmp.width, bitmaps[0].bmp.height);
             animState.mode = "bitmap";
             animState.frames = bitmaps;
             animState.frameIndex = 0;
@@ -336,12 +609,10 @@
 
             const delayMs = (f.delay || 8) * 10;
             const baseDelaySec = Math.max(0.02, Math.min(0.5, delayMs / 1000));
-            const delaySec = Math.max(0.012, baseDelaySec / GIF_SPEED_MULTIPLIER);
-            frames.push({ canvas: frameSnap, delaySec });
+            frames.push({ canvas: frameSnap, delaySec: baseDelaySec });
           }
 
           if (frames.length > 0) {
-            resizeCanvasesForGif(gifW, gifH);
             animState.mode = "gifuct";
             animState.frames = frames;
             animState.frameIndex = 0;
@@ -360,9 +631,6 @@
         const img = new Image();
         img.onload = function () {
           if (animState.mode === "bitmap" || animState.mode === "gifuct") return;
-          const w = img.naturalWidth || 512;
-          const h = img.naturalHeight || 512;
-          resizeCanvasesForGif(w, h);
           animState.mode = "img";
           animState.imgEl = img;
           presentFrameSource(img);
@@ -387,7 +655,6 @@
           const blobImg = new Image();
           blobImg.onload = function () {
             if (animState.mode !== "none") return;
-            resizeCanvasesForGif(blobImg.naturalWidth || 512, blobImg.naturalHeight || 512);
             animState.mode = "img";
             animState.imgEl = blobImg;
             presentFrameSource(blobImg);
@@ -422,8 +689,7 @@
         }
 
         if (animState.mode === "img" && animState.imgEl) {
-          const imgDrawIntervalMs = 24 / GIF_SPEED_MULTIPLIER;
-          if (nowMs - animState.lastImgDraw >= imgDrawIntervalMs) {
+          if (nowMs - animState.lastImgDraw >= 24) {
             animState.lastImgDraw = nowMs;
             try {
               presentFrameSource(animState.imgEl);
@@ -432,10 +698,18 @@
         }
       }
 
+      const particleRotVel = new THREE.Vector3(
+        (Math.random() - 0.5) * 0.12,
+        (Math.random() - 0.5) * 0.12,
+        (Math.random() - 0.5) * 0.12
+      );
+      const particleTargetVel = particleRotVel.clone();
+      let particlePickTimer = 2.0 + Math.random() * 2.5;
+
       const angularVel = new THREE.Vector3(
-        (Math.random() - 0.5) * 1.0,
-        (Math.random() - 0.5) * 1.3,
-        (Math.random() - 0.5) * 0.8
+        (Math.random() - 0.5) * 0.9,
+        (Math.random() - 0.5) * 1.2,
+        (Math.random() - 0.5) * 0.6
       );
       const randomTargetVel = angularVel.clone();
       let randomPickTimer = 1.6 + Math.random() * 2.2;
@@ -475,8 +749,8 @@
         }
 
         const sensitivity = 0.0085;
-        boxMesh.rotation.y += dx * sensitivity;
-        boxMesh.rotation.x += dy * sensitivity;
+        phoneMesh.rotation.y += dx * sensitivity;
+        phoneMesh.rotation.x += dy * sensitivity;
 
         flickX = (dx / dtMs) * 18;
         flickY = (dy / dtMs) * 18;
@@ -499,11 +773,11 @@
         if (didDrag) {
           angularVel.y = Math.max(-7.5, Math.min(7.5, flickX));
           angularVel.x = Math.max(-7.5, Math.min(7.5, flickY));
-          angularVel.z += (Math.random() - 0.5) * 2.2;
+          angularVel.z += (Math.random() - 0.5) * 2.0;
         } else {
-          angularVel.x += (Math.random() - 0.5) * 4.6;
-          angularVel.y += (Math.random() - 0.5) * 4.6;
-          angularVel.z += (Math.random() - 0.5) * 3.6;
+          angularVel.x += (Math.random() - 0.5) * 4.4;
+          angularVel.y += (Math.random() - 0.5) * 4.4;
+          angularVel.z += (Math.random() - 0.5) * 3.4;
         }
         randomPickTimer = 1.8 + Math.random() * 2.0;
       }
@@ -528,31 +802,48 @@
         const dt = Math.min((now - lastTime) / 1000, 0.1);
         lastTime = now;
 
-        updateGifFrames(dt * GIF_SPEED_MULTIPLIER, now);
+        updateGifFrames(dt, now);
+
+        particlePickTimer -= dt;
+        if (particlePickTimer <= 0) {
+          particlePickTimer = 2.2 + Math.random() * 3.0;
+          particleTargetVel.set(
+            (Math.random() - 0.5) * 0.16,
+            (Math.random() - 0.5) * 0.16,
+            (Math.random() - 0.5) * 0.16
+          );
+        }
+        particleRotVel.lerp(particleTargetVel, 1 - Math.exp(-0.8 * dt));
+        particles.rotation.x += particleRotVel.x * dt;
+        particles.rotation.y += particleRotVel.y * dt;
+        particles.rotation.z += particleRotVel.z * dt;
 
         if (!isDragging) {
           randomPickTimer -= dt;
           if (randomPickTimer <= 0) {
             randomPickTimer = 1.6 + Math.random() * 2.6;
             randomTargetVel.set(
-              (Math.random() - 0.5) * 1.8,
-              (Math.random() - 0.5) * 2.1,
-              (Math.random() - 0.5) * 1.4
+              (Math.random() - 0.5) * 1.6,
+              (Math.random() - 0.5) * 1.9,
+              (Math.random() - 0.5) * 1.2
             );
           }
 
           const blend = 1 - Math.exp(-1.6 * dt);
           angularVel.lerp(randomTargetVel, blend);
 
-          boxMesh.rotation.x += angularVel.x * dt;
-          boxMesh.rotation.y += angularVel.y * dt;
-          boxMesh.rotation.z += angularVel.z * dt;
+          phoneMesh.rotation.x += angularVel.x * dt;
+          phoneMesh.rotation.y += angularVel.y * dt;
+          phoneMesh.rotation.z += angularVel.z * dt;
         }
 
         renderer.render(scene, camera);
       }
 
-      requestAnimationFrame(animate);
+      window.onload = function () {
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      };
     })();
   </script>
 </body>
